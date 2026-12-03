@@ -19,3 +19,12 @@
 ## Task 4
 - Awarded: 2b
 - Commentary: great analysis and interpretations; consider also parametrical tests in your future analyses
+
+# Week 04 Requirements
+- Awarded: 0b out of 5b
+- Commentary: Breakdown below
+
+## Task 1
+- Awarded: 0b
+- Commentary: Nothing submitted
+- Breakdown: N/A
