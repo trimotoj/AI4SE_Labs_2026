@@ -1,0 +1,210 @@
+{
+  "task": 4,
+  "setup": "hierarchical_guidance_and_search",
+  "codex_version": "codex-cli 0.174.0",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "question_source": "data/questions.csv",
+  "prompt_prefix": "Please answer this DragonRider question. Form targeted grep or rg commands to obtain the evidence from AGENTS.md or source files. Use search results with line numbers in place of directory listings or whole-file reads.\nUse only the DragonRider files under the current working directory. Keep the repository read-only. Work directly in this session. Answer in English and cite repository-relative file paths and line numbers. Keep the answer concise, with a concrete fix and any necessary assumptions.",
+  "measurements": {
+    "usage": "Codex turn.completed counters, aggregated over model requests in the turn",
+    "total_tokens": "input_tokens + output_tokens; cached input is included in input_tokens",
+    "turn_elapsed_seconds": "Monotonic elapsed time from turn.started to turn.completed, including tools and service latency",
+    "cli_start_to_completion_seconds": "Monotonic elapsed time from process launch to turn.completed"
+  },
+  "results": [
+    {
+      "question_id": 1,
+      "session_id": "01a24cc2-28dd-7300-a282-9dc157e70958",
+      "answer": "`HeraldServlet` reads `runeprovider` as a class name and creates its own `DragonRoost` with `Class.forName(...).newInstance()`. Spring injects the `@Component` instance it manages, so the servlet’s separate instance still has a `null` field. [dragon-rider-web/src/main/java/org/dragonrider/web/embedded/HeraldServlet.java:115–121](dragon-rider-web/src/main/java/org/dragonrider/web/embedded/HeraldServlet.java#L115-L121)\n\nKeep the existing `web.xml` mapping and have the provider look up the Spring bean explicitly. This assumes the root Spring web application context is initialized before the servlet and contains the bean named `dragon-rider`.\n\n```java\nimport org.dragonrider.DragonRider;\nimport org.dragonrider.web.RuneProvider;\nimport org.springframework.web.context.ContextLoader;\n\npublic class DragonRoost implements RuneProvider {\n    @Override\n    public DragonRider getDragonRider() {\n        return ContextLoader.getCurrentWebApplicationContext()\n                .getBean(\"dragon-rider\", DragonRider.class);\n    }\n}\n```\n\nThe servlet can still construct the provider through its public no-argument constructor, and `getDragonRider()` now returns the Spring-managed bean when the servlet calls it during startup. [dragon-rider-web/src/main/java/org/dragonrider/web/embedded/HeraldServlet.java:118–134](dragon-rider-web/src/main/java/org/dragonrider/web/embedded/HeraldServlet.java#L118-L134)",
+      "usage": {
+        "input_tokens": 91849,
+        "cached_input_tokens": 82304,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1133,
+        "reasoning_output_tokens": 114
+      },
+      "total_tokens": 92982,
+      "turn_elapsed_seconds": 30.586,
+      "cli_start_to_completion_seconds": 31.539,
+      "shell_commands": [
+        {
+          "command": "/bin/bash -lc \"rg -n 'DragonRider|Child guides|web|spring' dragon-rider-web/AGENTS.md dragon-rider-herald-hall/AGENTS.md dragon-rider-core/AGENTS.md\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n --glob '*.java' --glob '*.xml' 'class HeraldServlet|interface RuneProvider|SpringRuneProvider|runeprovider|class DragonRider\\\\b'\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n 'Child guides|Provides|Files' dragon-rider-{web,core}/src/AGENTS.md dragon-rider-{web,core}/src/main/AGENTS.md; rg -n -C 6 'getInitParameter|Class.forName|newInstance|SERVLETCONTEXT|setAttribute' dragon-rider-web/src/main/java/org/dragonrider/web/embedded/HeraldServlet.java\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n --glob '*.java' --glob '*.xml' 'implements RuneProvider|WebApplicationContextUtils|SpringBeanAutowiringSupport|setAttribute\\\\(.*DRAGONRIDER|class .*Spring.*(Provider|Servlet)|ApplicationContextAware'\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n -C 4 'setDragonRider|void init\\\\(' dragon-rider-web/src/main/java/org/dragonrider/web/embedded/HeraldServlet.java; rg -n -C 3 'DragonRider\\\\(| getFeatures\\\\(' dragon-rider-core/src/main/java/org/dragonrider/DragonRider.java\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n --glob AGENTS.md 'Child guides|HeraldServlet.java|RuneProvider.java' dragon-rider-web/src/main/java dragon-rider-core/src/main/java | rg '(/java/AGENTS|/java/org/AGENTS|/java/org/dragonrider/(AGENTS|web/AGENTS|web/embedded/AGENTS))'; rg -n 'getDragonRider\\\\(' dragon-rider-core/src/main/java/org/dragonrider/web/RuneProvider.java; rg -n 'PROVIDER_PARAM_NAME' dragon-rider-web/src/main/java/org/dragonrider/web/embedded/ConsoleConstants.java\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n 'DRAGONRIDER_SESSIONATTRIBUTE_NAME|import .*servlet' dragon-rider-web/src/main/java/org/dragonrider/web/embedded/{HeraldServlet,ConsoleConstants}.java dragon-rider-web/src/main/java/org/dragonrider/web/taglib/*.java\"",
+          "exit_code": 0
+        }
+      ]
+    },
+    {
+      "question_id": 2,
+      "session_id": "01a24cc2-28dd-7300-a282-9dc157e70958",
+      "answer": "For independent ON/OFF switches, give each application its own `TreasuryLedger` tables. The current behavior comes from sharing a table where `enable` and `disable` update `ENABLE` by feature ID alone. [JdbcQueryBuilder.java:312–335](dragon-rider-core/src/main/java/org/dragonrider/store/JdbcQueryBuilder.java#L312-L335)\n\nIn DEV, configure App1’s `TreasuryLedger` with `setQueryBuilder(new JdbcQueryBuilder(\"T_DRAGONRIDER_\", \"_APP1\"))` and App2’s with suffix `_APP2`. Both can use the same DEV data source. Provision both sets of tables, create `TestFeature` in each, then enable it in App1’s store and disable it in App2’s. This assumes DEV and UAT have separate databases or schemas. The snapshot tests this setup with a custom table suffix. [WillowLedgerRelicVaultPrefixTest.java:48–58](dragon-rider-store-willow-ledger/src/test/java/org/dragonrider/test/store/WillowLedgerRelicVaultPrefixTest.java#L48-L58)\n\nIf you want **one shared feature record**, keep `TestFeature` enabled and attach `new WhiteListStrategy(\"App1\")`. Have each app put its deployment-configured ID under `clientHostName` in a `ToggleContext` and pass that context to `check(\"TestFeature\", context)`. The allowlist admits App1, and disabling the shared flag turns it off for both apps. [WhiteListStrategy.java:46–47](dragon-rider-core/src/main/java/org/dragonrider/strategy/WhiteListStrategy.java#L46-L47) · [ClientFilterStrategy.java:87–92](dragon-rider-core/src/main/java/org/dragonrider/strategy/ClientFilterStrategy.java#L87-L92) · [DragonRider.java:175–186](dragon-rider-core/src/main/java/org/dragonrider/DragonRider.java#L175-L186)",
+      "usage": {
+        "input_tokens": 303159,
+        "cached_input_tokens": 251904,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 2991,
+        "reasoning_output_tokens": 148
+      },
+      "total_tokens": 306150,
+      "turn_elapsed_seconds": 46.372,
+      "cli_start_to_completion_seconds": 47.377,
+      "shell_commands": [
+        {
+          "command": "/bin/bash -lc \"rg -n 'class .*Strategy|class .*Context|interface .*Strategy|boolean check\\\\(' dragon-rider-core/src/main/java/org/dragonrider --glob '*.java'\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n 'TreasuryLedger|spring.*(jdbc|sky-charter)|store-ember-ledger' --glob 'AGENTS.md' --glob 'pom.xml' --glob '*.java'\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n 'Child guides|TreasuryLedger|WillowLedgerRelicVaultPrefixTest' dragon-rider-store-willow-ledger --glob AGENTS.md | rg '(/src/(main|test)(/java(/org(/dragonrider(/willowledger(/store)?|/dragonrider/test(/store)?)?)?)?/AGENTS.md|\"'^dragon-rider-store-willow-ledger/(src/)?AGENTS.md)'\"'; rg -n -C 3 'prefix|schema|enable\\\\(|disable\\\\(|public Feature read\\\\(|setDataSource' dragon-rider-store-willow-ledger/src/main/java/org/dragonrider/willowledger/store/TreasuryLedger.java; rg -n -C 3 'set.*Prefix|setDataSource|addScript' dragon-rider-store-willow-ledger/src/test/java/org/dragonrider/test/store/WillowLedgerRelicVaultPrefixTest.java\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n 'Child guides|ClientFilterStrategy|ToggleContext|ExpressionFlipStrategy' dragon-rider-core/src/main/java/org/dragonrider/{strategy,strategy/el,core}/AGENTS.md; rg -n -C 3 'public boolean check\\\\(|isEnable\\\\(|evaluate\\\\(' dragon-rider-core/src/main/java/org/dragonrider/DragonRider.java; rg -n 'public |return |getString|CLIENT|PARAM' dragon-rider-core/src/main/java/org/dragonrider/{strategy/WhiteListStrategy.java,strategy/ClientFilterStrategy.java,core/ToggleContext.java}\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n 'Child guides|TreasuryLedger|WillowLedgerRelicVaultPrefixTest|ddl-prefix' dragon-rider-store-willow-ledger --glob AGENTS.md; rg -n -C 2 'setQueryBuilder|queryBuilder\\\\.|public void createSchema' dragon-rider-store-willow-ledger/src/main/java/org/dragonrider/willowledger/store/TreasuryLedger.java\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n 'class JdbcQueryBuilder|JdbcQueryBuilder\\\\(|CREATE TABLE .*DRAGONRIDER|PRIMARY KEY' dragon-rider-core/src/main/java --glob '*JdbcQueryBuilder.java' dragon-rider-store-willow-ledger/src/test/resources --glob 'ddl-prefix-schema.sql' --glob '*JdbcQueryBuilder.java'; rg -n -C 2 'public void setToggleDoctrine|public void setRelicVault' dragon-rider-core/src/main/java/org/dragonrider/{core/Feature.java,DragonRider.java}; rg -n 'TreasuryLedger|toggleDoctrine|strategy' dragon-rider-store-willow-ledger/src/main/java/org/dragonrider/willowledger/store/rowmapper/*.java\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n -C 2 'public WhiteListStrategy\\\\(String|public ClientFilterStrategy\\\\(String|public boolean evaluate\\\\(|toUpperCase|contains\\\\(' dragon-rider-core/src/main/java/org/dragonrider/strategy/{WhiteListStrategy,ClientFilterStrategy}.java; rg -n -C 1 'setToggleDoctrine|instanceToggleDoctrine|COL_FEAT_STRATEGY' dragon-rider-store-willow-ledger/src/main/java/org/dragonrider/willowledger/store/rowmapper/FeatureRowMapper.java\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n 'JdbcQueryBuilder|Child guides' dragon-rider-core/src/main/java/org/dragonrider/store/AGENTS.md; rg -n -C 2 'sqlEnableFeature|sqlDisableFeature|sqlReadFeature|sqlExistFeature|JdbcQueryBuilder\\\\(String prefix, String suffix\\\\)|tableNameFeatures =' dragon-rider-core/src/main/java/org/dragonrider/store/JdbcQueryBuilder.java; rg -n -C 2 'sqlEnableFeature|sqlDisableFeature|sqlReadFeature|sqlExistFeature|public void update\\\\(' dragon-rider-store-willow-ledger/src/main/java/org/dragonrider/willowledger/store/TreasuryLedger.java\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n 'getTableNameFeatures|FEAT_ENABLE|FEAT_UID =|FEAT_UID=|return tablePrefix|tableSuffix' dragon-rider-core/src/main/java/org/dragonrider/store/JdbcQueryBuilder.java; rg -n -C 1 'update\\\\(getQueryBuilder|queryForObject\\\\(' dragon-rider-store-willow-ledger/src/main/java/org/dragonrider/willowledger/store/TreasuryLedger.java; rg -n 'getFeature\\\\(' dragon-rider-core/src/main/java/org/dragonrider/DragonRider.java\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n -A 15 'public void createSchema\\\\(' dragon-rider-store-willow-ledger/src/main/java/org/dragonrider/willowledger/store/TreasuryLedger.java; rg -n -A 8 'public Feature getFeature\\\\(' dragon-rider-core/src/main/java/org/dragonrider/DragonRider.java; rg -n 'TABLENAME_FEATURES|TABLE_FEATURES|tableName\\\\(' dragon-rider-core/src/main/java/org/dragonrider/store/JdbcQueryBuilder.java\"",
+          "exit_code": 1
+        }
+      ]
+    },
+    {
+      "question_id": 3,
+      "session_id": "01a24cc2-28dd-7300-a282-9dc157e70958",
+      "answer": "If your app uses the embedded `HeraldServlet` console, open `/dragon-rider-console?rsc=css` under your app’s context path to see the stylesheet the browser receives. The console template links to that URL. [dragon-rider-web/src/main/resources/dragon-rider-template.html:6](dragon-rider-web/src/main/resources/dragon-rider-template.html#L6)\n\nIn IntelliJ, copy [dragon-rider-web/src/main/resources/dragon-rider-embedded.css:1865](dragon-rider-web/src/main/resources/dragon-rider-embedded.css#L1865) into your app as `src/main/resources/dragonrider-embedded.css`. Use that exact filename, since the renderer looks it up by name. This assumes your deployment resolves app resources before the dependency JAR. [ConsoleConstants.java:48–54](dragon-rider-web/src/main/java/org/dragonrider/web/embedded/ConsoleConstants.java#L48-L54) · [ConsoleRenderer.java:586–590](dragon-rider-web/src/main/java/org/dragonrider/web/embedded/ConsoleRenderer.java#L586-L590) · [ConsoleRenderer.java:612–615](dragon-rider-web/src/main/java/org/dragonrider/web/embedded/ConsoleRenderer.java#L612-L615)\n\nIf the table is clipped horizontally, append this rule to make its existing wrapper scroll. Redeploy and confirm the rule appears in the `?rsc=css` response. [dragon-rider-web/src/main/resources/dragon-rider-template.html:67–83](dragon-rider-web/src/main/resources/dragon-rider-template.html#L67-L83)\n\n```css\n.widget-table > .widget-content {\n  overflow-x: auto;\n}\n```",
+      "usage": {
+        "input_tokens": 508182,
+        "cached_input_tokens": 442496,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 4486,
+        "reasoning_output_tokens": 278
+      },
+      "total_tokens": 512668,
+      "turn_elapsed_seconds": 36.774,
+      "cli_start_to_completion_seconds": 37.806,
+      "shell_commands": [
+        {
+          "command": "/bin/bash -lc \"rg -n --glob '*.java' --glob '*.html' --glob '*.jsp' --glob '*.xml' 'stylesheet|\\\\.css[\\\"<]|class ConsoleRenderer|class HeraldServlet' dragon-rider-web dragon-rider-herald-hall\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n 'Child guides|Files here|Herald' dragon-rider-{web,herald-hall}/{AGENTS.md,src/AGENTS.md,src/main/AGENTS.md,src/main/resources/AGENTS.md}\"",
+          "exit_code": 2
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n --glob '\"'!*.min.css'\"' --glob '\"'!*.min.js'\"' 'dragonrider-embedded|dragon-rider-embedded|dragonrider-template|dragon-rider-template|<table|overflow|max-width|table-layout|white-space' dragon-rider-web/src/main/resources/{dragon-rider-embedded.css,dragon-rider-template.html,views/view-features.html,views/view-header.html} dragon-rider-web/pom.xml pom.xml\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n 'Child guides|Files here' dragon-rider-web/src/main/java/{AGENTS.md,org/AGENTS.md,org/dragonrider/AGENTS.md,org/dragonrider/web/AGENTS.md,org/dragonrider/web/embedded/AGENTS.md}; rg -n -C 4 'RESOURCE_CSS|RESOURCE_PARAM|rsc|getResourceAsStream|renderPage\\\\(' dragon-rider-web/src/main/java/org/dragonrider/web/embedded/{HeraldServlet,ConsoleRenderer,ConsoleConstants}.java\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n 'TEMPLATE_FILE|RESOURCE_(CSS|JS)_FILE|CONTENT_TYPE_CSS' dragon-rider-web/src/main/java/org/dragonrider/web/embedded/ConsoleConstants.java; rg -n -C 3 '<table|table>|SERVLET_CONTEXT' dragon-rider-web/src/main/resources/dragon-rider-template.html | head -85; rg -n 'dragonrider-embedded|dragonrider-template|<resources>|<resource>|<artifactId>dragon-rider-web|<packaging>|maven-resources-plugin' pom.xml dragon-rider-web/pom.xml\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n --glob '\"'!*.min.css'\"' --glob '\"'!*.min.js'\"' 'dragonrider-embedded\\\\.css|dragonrider-template\\\\.html|RESOURCE_CSS_FILE|renderResources\\\\(' dragon-rider-web; rg -n -C 2 'featureTable|FEATURE_LIST|<table|<tbody|\"'^'\"\\\\.table \\\\{' dragon-rider-web/src/main/java/org/dragonrider/web/embedded/ConsoleRenderer.java dragon-rider-web/src/main/resources/dragon-rider-embedded.css | head -90\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n 'getPathInfo|renderResources|protected void doGet' dragon-rider-web/src/main/java/org/dragonrider/web/embedded/HeraldServlet.java; rg -n 'loadFileAsString\\\\(TEMPLATE|replace\\\\(\\\"\\\\{SERVLET_CONTEXT' dragon-rider-web/src/main/java/org/dragonrider/web/embedded/ConsoleRenderer.java; rg -n 'templateResolver|setPrefix|view-features|static/' dragon-rider-web/src/main/java/org/dragonrider/web --glob '*.java'\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n 'id=|class=\\\"(container|widget|.*span)' dragon-rider-web/src/main/resources/dragon-rider-template.html | head -32; rg -n -C 3 '\\\\.widget\\\\.widget-table|\\\\.widget-content|\\\\.action-table' dragon-rider-web/src/main/resources/dragon-rider-embedded.css | tail -100; rg -n -C 4 'maven-resources-plugin|<includes>|<excludes>' dragon-rider-web/pom.xml pom.xml | head -70\"",
+          "exit_code": 0
+        }
+      ]
+    },
+    {
+      "question_id": 4,
+      "session_id": "01a24cc2-28dd-7300-a282-9dc157e70958",
+      "answer": "Add `dragonrider.createSchema()` just before `return dragonrider`, after wiring all three stores. `autoCreate(true)` creates a disabled feature record when a feature lookup reports it missing. `createSchema()` is the method that delegates table creation to the feature, property, and audit stores. [dragon-rider-core/src/main/java/org/dragonrider/DragonRider.java:432–442](dragon-rider-core/src/main/java/org/dragonrider/DragonRider.java#L432-L442) · [dragon-rider-core/src/main/java/org/dragonrider/DragonRider.java:774–783](dragon-rider-core/src/main/java/org/dragonrider/DragonRider.java#L774-L783)\n\nMake sure `driverUrl` selects the intended MySQL database and the configured user can create tables there. If `BadSqlGrammarException` persists, check the failing SQL and the nested MySQL error. If MySQL rejects the generated DDL, provision the tables with a MySQL migration using the bundled schema as a reference. The query builder documents that its generated DDL is database-dependent. [dragon-rider-core/src/main/java/org/dragonrider/store/JdbcQueryBuilder.java:194–210](dragon-rider-core/src/main/java/org/dragonrider/store/JdbcQueryBuilder.java#L194-L210) · [dragon-rider-core/src/main/resources/schema-ddl.sql:1–55](dragon-rider-core/src/main/resources/schema-ddl.sql#L1-L55)",
+      "usage": {
+        "input_tokens": 718076,
+        "cached_input_tokens": 640128,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 5711,
+        "reasoning_output_tokens": 301
+      },
+      "total_tokens": 723787,
+      "turn_elapsed_seconds": 30.3,
+      "cli_start_to_completion_seconds": 31.318,
+      "shell_commands": [
+        {
+          "command": "/bin/bash -lc \"rg -n 'store-willow-ledger|Child guides|TreasuryLedger|CustodyLedger|AuditLedger' AGENTS.md dragon-rider-core/AGENTS.md dragon-rider-store-willow-ledger --glob AGENTS.md\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n 'autoCreate\\\\(|autocreate|createSchema\\\\(|CREATE TABLE|class JdbcUtils' dragon-rider-core/src/main/java/org/dragonrider/DragonRider.java dragon-rider-store-willow-ledger --glob '*.java' --glob '*.sql' --glob '*.xml'; rg -n 'spring\\\\.dragon-rider\\\\.datasource|MysqlDataSource|mysql.*(sql|connector)|schema-mysql|createSchema\\\\(' --glob '*.java' --glob '*.sql' --glob '*.xml' --glob '*.md' -m 5 | rg -i 'mysql|dragonrider\\\\.java|willow|autoconfig'\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n -A 15 'public (DragonRider autoCreate\\\\(boolean|Feature getFeature\\\\(|void createSchema\\\\()' dragon-rider-core/src/main/java/org/dragonrider/DragonRider.java; rg -n -A 14 'public void createSchema\\\\(' dragon-rider-store-willow-ledger/src/main/java/org/dragonrider/willowledger/store/{TreasuryLedger,CustodyLedger,AuditLedger}.java\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n -i --glob '*.sql' 'create table .*?(features|audit|custom_properties|properties|roles)|engine=|auto_increment' dragon-rider-core/src/main/resources dragon-rider-test/src/main/resources -m 5; rg -n 'class JdbcUtils|isTableExist\\\\(|sqlCreateTableFeatures|sqlCreateTableAudit' dragon-rider-core/src/main/java --glob '*.java'\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n -C 3 'queryBuilder =|getQueryBuilder\\\\(|public .*Ledger\\\\(' dragon-rider-store-willow-ledger/src/main/java/org/dragonrider/willowledger/store/{TreasuryLedger,CustodyLedger,AuditLedger}.java | rg 'queryBuilder =|public .*Ledger\\\\(|\"'^.*:(4[45][0-9]|3[012][0-9]|20[0-9]):'\"' | head -40; rg -n -A 9 'boolean isTableExist\\\\(DataSource ds, String tableName, String' dragon-rider-core/src/main/java/org/dragonrider/utils/JdbcUtils.java; rg -n -A 14 'String sqlCreateTable(Audit|Features|CustomProperties|Roles|Properties)\\\\(' dragon-rider-core/src/main/java/org/dragonrider/store/JdbcQueryBuilder.java\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n 'schema-ddl|Child guides' dragon-rider-core/src/{AGENTS.md,main/AGENTS.md,main/resources/AGENTS.md}; rg -n -C 3 'CONSTRAINT|TIMESTAMP|REFERENCES|CREATE TABLE|CREATE INDEX' dragon-rider-core/src/main/resources/schema-ddl.sql; rg -n -C 2 'schema-ddl.sql|SqlInitialization|spring\\\\.sql\\\\.init|spring\\\\.datasource\\\\.initialization-mode' --glob '*.java' --glob '*.xml' --glob '*.md' --glob '*.properties' -m 2 | rg 'willow|schema-ddl.sql|sql.init' | head -40\"",
+          "exit_code": 0
+        }
+      ]
+    }
+  ],
+  "session_id": "01a24cc2-28dd-7300-a282-9dc157e70958"
+}

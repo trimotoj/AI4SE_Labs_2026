@@ -1,0 +1,218 @@
+{
+  "task": 3,
+  "setup": "hierarchical_guidance",
+  "codex_version": "codex-cli 0.174.0",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "question_source": "data/questions.csv",
+  "prompt_prefix": "Please answer this DragonRider question.\nUse only the DragonRider files under the current working directory. Keep the repository read-only. Work directly in this session. Answer in English and cite repository-relative file paths and line numbers. Keep the answer concise, with a concrete fix and any necessary assumptions.",
+  "measurements": {
+    "usage": "Codex turn.completed counters, aggregated over model requests in the turn",
+    "total_tokens": "input_tokens + output_tokens; cached input is included in input_tokens",
+    "turn_elapsed_seconds": "Monotonic elapsed time from turn.started to turn.completed, including tools and service latency",
+    "cli_start_to_completion_seconds": "Monotonic elapsed time from process launch to turn.completed"
+  },
+  "results": [
+    {
+      "question_id": 1,
+      "session_id": "01a24cc0-2f83-7b92-87e4-743ae6d7eb2c",
+      "answer": "`HeraldServlet` creates its own `DragonRoost` with `Class.forName(...).newInstance()` and immediately calls `getDragonRider()`. Spring injects the `@Autowired` field on the instance it manages, so the servlet’s instance still has a `null` field. `dragon-rider-web/src/main/java/org/dragonrider/web/embedded/HeraldServlet.java:115–121`\n\nUse a servlet subclass that looks up the existing Spring bean and calls `setDragonRider()` before `super.init()`. The superclass only creates a `RuneProvider` when its `DragonRider` field is `null`. `dragon-rider-web/src/main/java/org/dragonrider/web/embedded/HeraldServlet.java:113–138,394–396`\n\n```java\nimport javax.servlet.ServletConfig;\nimport javax.servlet.ServletException;\nimport org.dragonrider.DragonRider;\nimport org.dragonrider.web.embedded.HeraldServlet;\nimport org.springframework.web.context.support.WebApplicationContextUtils;\n\npublic class SpringHeraldServlet extends HeraldServlet {\n    @Override\n    public void init(ServletConfig config) throws ServletException {\n        setDragonRider(WebApplicationContextUtils\n                .getRequiredWebApplicationContext(config.getServletContext())\n                .getBean(\"dragon-rider\", DragonRider.class));\n        super.init(config);\n    }\n}\n```\n\nIn `web.xml`, use the subclass’s fully qualified name as `servlet-class` and remove the `runeprovider` init parameter. This assumes `spring-web` is available and the `dragon-rider` bean is in the root Spring web application context, initialized before the servlet by `ContextLoaderListener` or equivalent.",
+      "usage": {
+        "input_tokens": 108593,
+        "cached_input_tokens": 86400,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1046,
+        "reasoning_output_tokens": 113
+      },
+      "total_tokens": 109639,
+      "turn_elapsed_seconds": 27.101,
+      "cli_start_to_completion_seconds": 28.162,
+      "shell_commands": [
+        {
+          "command": "/bin/bash -lc 'cat dragon-rider-web/AGENTS.md dragon-rider-herald-hall/AGENTS.md dragon-rider-security-spring/AGENTS.md'",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n 'class HeraldServlet|interface RuneProvider|runeprovider|Spring.*RuneProvider|WebApplicationContextUtils' --glob '\"'!AGENTS.md'\"'\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc 'cat dragon-rider-core/AGENTS.md'",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc 'rg --files dragon-rider-web dragon-rider-core dragon-rider-herald-hall -g AGENTS.md'",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"nl -ba dragon-rider-web/src/main/java/org/dragonrider/web/embedded/HeraldServlet.java | sed -n '55,210p'\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -ni 'heraldservlet|runeprovider|contextloaderlistener|servletregistrationbean' --glob '\"'!AGENTS.md'\"' | head -150\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n 'setDragonRider|getDragonRider|DRAGONRIDER_SESSIONATTRIBUTE_NAME' dragon-rider-web/src/main/java/org/dragonrider/web/embedded/{HeraldServlet,ConsoleConstants}.java; nl -ba dragon-rider-core/src/main/java/org/dragonrider/web/RuneProvider.java | tail -25; rg -n 'spring-web|javax.servlet' dragon-rider-web/pom.xml pom.xml\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc 'for f in dragon-rider-web/src/{,main/,main/java/,main/java/org/,main/java/org/dragonrider/,main/java/org/dragonrider/web/,main/java/org/dragonrider/web/embedded/}AGENTS.md dragon-rider-core/src/{,main/,main/java/,main/java/org/,main/java/org/dragonrider/,main/java/org/dragonrider/web/}AGENTS.md; do if test -f \"$f\"; then cat \"$f\"; fi; done'",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"nl -ba dragon-rider-web/src/main/java/org/dragonrider/web/embedded/HeraldServlet.java | sed -n '359,402p'; nl -ba pom.xml | sed -n '296,314p'\"",
+          "exit_code": 0
+        }
+      ]
+    },
+    {
+      "question_id": 2,
+      "session_id": "01a24cc0-2f83-7b92-87e4-743ae6d7eb2c",
+      "answer": "Give each application its own `TreasuryLedger` table prefix. When App1 and App2 share the same feature table, enabling or disabling `TestFeature` updates the same row because the SQL identifies it by `FEAT_UID` alone. `dragon-rider-core/src/main/java/org/dragonrider/store/JdbcQueryBuilder.java:311–335`\n\nIn each app’s Spring configuration, wire the store like this:\n\n```java\nTreasuryLedger store = new TreasuryLedger(dataSource);\nstore.setQueryBuilder(new JdbcQueryBuilder(\"DEV_APP1_\", \"\"));\ndragonRider.setRelicVault(store);\n```\n\nUse `DEV_APP2_` for App2. The repository’s Spring JDBC prefix test uses this same `setQueryBuilder` configuration. `dragon-rider-store-willow-ledger/src/test/java/org/dragonrider/test/store/WillowLedgerRelicVaultPrefixTest.java:47–58`\n\nThis assumes you can provision tables in the shared database. Create each prefix’s feature, role, and custom-property tables, then seed or migrate `TestFeature` into both stores. Enable it in App1’s store and disable it in App2’s. Both apps can still call `dragonRider.check(\"TestFeature\")`. `dragon-rider-store-willow-ledger/src/main/java/org/dragonrider/willowledger/store/TreasuryLedger.java:403–414`",
+      "usage": {
+        "input_tokens": 290529,
+        "cached_input_tokens": 253696,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 2251,
+        "reasoning_output_tokens": 175
+      },
+      "total_tokens": 292780,
+      "turn_elapsed_seconds": 30.375,
+      "cli_start_to_completion_seconds": 31.404,
+      "shell_commands": [
+        {
+          "command": "/bin/bash -lc \"cat dragon-rider-core/AGENTS.md dragon-rider-store-ember-ledger/AGENTS.md dragon-rider-store-spring-sky-charter/AGENTS.md; rg --files | rg 'TreasuryLedger|Jdbc|JDBC' | head -100\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n 'class TreasuryLedger|TreasuryLedger|class .*Strategy|interface .*Strategy' --glob '\"'!AGENTS.md'\"' | head -150\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n -i 'table.?name|APP_NAME|applicationId|application.name|namespace|check\\\\(String' dragon-rider-core dragon-rider-store-ember-ledger dragon-rider-store-spring-sky-charter --glob '*.java' | head -130\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg --files dragon-rider-store-willow-ledger -g AGENTS.md; rg -n 'prefix|Prefix|schema|Schema|read\\\\(|enable\\\\(|disable\\\\(|setDataSource' dragon-rider-store-willow-ledger/src/main/java/org/dragonrider/willowledger/store/TreasuryLedger.java; nl -ba dragon-rider-store-willow-ledger/src/test/java/org/dragonrider/test/store/WillowLedgerRelicVaultPrefixTest.java | sed -n '27,100p'\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"nl -ba dragon-rider-core/src/main/java/org/dragonrider/store/JdbcQueryBuilder.java | sed -n '32,182p'; rg -n 'SQLQUERY_FEATURE|FEAT_UID' dragon-rider-core/src/main/java/org/dragonrider/store/JdbcQueryBuilder.java | head -32; rg -n 'setRelicVault|public DragonRider\\\\(' dragon-rider-core/src/main/java/org/dragonrider/DragonRider.java; rg --files dragon-rider-store-willow-ledger/src/test/resources\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"nl -ba dragon-rider-store-willow-ledger/src/main/java/org/dragonrider/willowledger/store/TreasuryLedger.java | sed -n '48,130p;394,460p'; nl -ba dragon-rider-core/src/main/java/org/dragonrider/DragonRider.java | sed -n '175,192p;662,677p'; nl -ba dragon-rider-core/src/main/java/org/dragonrider/store/JdbcQueryBuilder.java | sed -n '280,290p;309,336p'\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc 'for f in dragon-rider-store-willow-ledger/{,src/,src/main/,src/main/java/,src/main/java/org/,src/main/java/org/dragonrider/,src/main/java/org/dragonrider/willowledger/,src/main/java/org/dragonrider/willowledger/store/,src/test/,src/test/java/,src/test/java/org/,src/test/java/org/dragonrider/,src/test/java/org/dragonrider/test/,src/test/java/org/dragonrider/test/store/}AGENTS.md dragon-rider-core/src/main/java/org/dragonrider/store/AGENTS.md; do cat \"$f\"; done'",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n '\"'^package |void setQueryBuilder|void create'\"\\\\(' dragon-rider-store-willow-ledger/src/main/java/org/dragonrider/willowledger/store/TreasuryLedger.java dragon-rider-core/src/main/java/org/dragonrider/store/JdbcQueryBuilder.java; rg -n 'Feature\\\\(String' dragon-rider-core/src/main/java/org/dragonrider/core/Feature.java\"",
+          "exit_code": 1
+        }
+      ]
+    },
+    {
+      "question_id": 3,
+      "session_id": "01a24cc0-2f83-7b92-87e4-743ae6d7eb2c",
+      "answer": "Open the console in your browser’s DevTools and check **Network → CSS** to see which stylesheet the page loads. In IntelliJ, you can inspect the original under **External Libraries → `dragon-rider-web`**. Keep the override in your application’s Maven sources.\n\n- **`HeraldServlet` embedded console.** The page requests `?rsc=css`. Copy `dragon-rider-web/src/main/resources/dragon-rider-embedded.css` into your app as `src/main/resources/dragonrider-embedded.css`. The spelling matters because the renderer looks up that exact name on the classpath. For a table clipped horizontally, append `.widget-table > .widget-content { overflow-x: auto; }` to make its container scroll. `dragon-rider-web/src/main/resources/dragon-rider-template.html:6,67–83`, `dragon-rider-web/src/main/java/org/dragonrider/web/embedded/ConsoleConstants.java:54`, `dragon-rider-web/src/main/java/org/dragonrider/web/embedded/ConsoleRenderer.java:586–590,612–615`\n- **Thymeleaf console.** Copy `dragon-rider-web/src/main/resources/static/css/style.css` to your app’s `src/main/resources/static/css/style.css`. The Features table is `#featureTable` and already allows horizontal scrolling. If long text is causing the overflow, append `#featureTable td { white-space: normal; overflow-wrap: anywhere; }`. `dragon-rider-web/src/main/resources/views/view-header.html:24`, `dragon-rider-web/src/main/resources/views/view-features.html:38–39`, `dragon-rider-web/src/main/resources/static/css/style.css:63–67`\n\nThis assumes your deployment resolves application resources first. Redeploy and check that the CSS response in DevTools contains your new rule.",
+      "usage": {
+        "input_tokens": 553377,
+        "cached_input_tokens": 497280,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 3862,
+        "reasoning_output_tokens": 415
+      },
+      "total_tokens": 557239,
+      "turn_elapsed_seconds": 39.078,
+      "cli_start_to_completion_seconds": 40.066,
+      "shell_commands": [
+        {
+          "command": "/bin/bash -lc \"rg -n 'stylesheet|<table|overflow|renderResources|\\\\.css' dragon-rider-web/src/main/java/org/dragonrider/web/{embedded,console,thymeleaf} dragon-rider-web/src/main/resources/views --glob '\"'!AGENTS.md'\"' | head -160\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n 'resources|artifactId|packaging' dragon-rider-web/pom.xml | head -80; rg -n -i 'stylesheet|custom.*css|web.console' --glob '*.md' --glob '\"'!AGENTS.md'\"' | head -80\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"cat dragon-rider-web/AGENTS.md dragon-rider-web/src/main/resources/AGENTS.md dragon-rider-web/src/main/resources/views/AGENTS.md dragon-rider-web/src/main/resources/static/AGENTS.md dragon-rider-web/src/main/resources/static/css/AGENTS.md; rg --files | rg '\\\\.(css|jsp|html)\"'$'\"' | head -110\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n 'RESOURCE_|getResourceAsStream|replace|TemplateResolver|setPrefix|stylesheet' dragon-rider-web/src/main/java/org/dragonrider/web/{embedded,thymeleaf,DragonRiderDispatcherServlet.java}; rg -n -i 'stylesheet|table|overflow|nowrap' dragon-rider-web/src/main/resources/{dragon-rider-template.html,dragon-rider-embedded.css,static/css/style.css,static/css/dashboard.css} | cut -c 1-240\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc 'for f in dragon-rider-web/src/{,main/,main/java/,main/java/org/,main/java/org/dragonrider/,main/java/org/dragonrider/web/,main/java/org/dragonrider/web/embedded/,main/java/org/dragonrider/web/thymeleaf/}AGENTS.md; do cat \"$f\"; done'",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"nl -ba dragon-rider-web/src/main/java/org/dragonrider/web/DragonRiderDispatcherServlet.java | sed -n '55,225p'; nl -ba dragon-rider-web/src/main/resources/views/view-features.html | sed -n '21,58p'; nl -ba dragon-rider-web/src/main/resources/static/css/style.css | sed -n '24,72p;448,469p'\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"nl -ba dragon-rider-web/src/main/java/org/dragonrider/web/embedded/ConsoleRenderer.java | sed -n '262,275p;581,623p'; nl -ba dragon-rider-web/src/main/resources/dragon-rider-template.html | sed -n '1,10p;59,86p'; rg -n 'ClassLoaderTemplateResolver|setPrefix|static/|getResourceAsStream' dragon-rider-web/src/main/java/org/dragonrider/web --glob '*.java' | head -65; rg -n 'dragonrider-embedded.css|dragon-rider-embedded.css' --glob '\"'!AGENTS.md'\"'\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"cat dragon-rider-web/src/main/java/org/dragonrider/web/{controller,utils}/AGENTS.md; nl -ba dragon-rider-web/src/main/java/org/dragonrider/web/controller/StaticResourceController.java | sed -n '55,125p'; nl -ba dragon-rider-web/src/main/java/org/dragonrider/web/utils/FileUtils.java | sed -n '87,108p'; nl -ba dragon-rider-web/src/main/resources/views/view-header.html | sed -n '20,27p'\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"nl -ba dragon-rider-web/src/main/java/org/dragonrider/web/embedded/ConsoleConstants.java | sed -n '46,61p'; nl -ba dragon-rider-web/src/main/resources/dragon-rider-embedded.css | sed -n '6225,6267p'; nl -ba dragon-rider-web/src/main/java/org/dragonrider/web/DragonRiderDispatcherServlet.java | sed -n '33,56p'; rg -n -i 'resource|rename|copy' dragon-rider-web/pom.xml pom.xml | head -55\"",
+          "exit_code": 0
+        }
+      ]
+    },
+    {
+      "question_id": 4,
+      "session_id": "01a24cc0-2f83-7b92-87e4-743ae6d7eb2c",
+      "answer": "Add `dragonrider.createSchema()` immediately before `return dragonrider`, after configuring all three stores. `autoCreate(true)` creates a disabled feature when its ID is missing from an existing store. `createSchema()` is the method that asks the feature, property, and audit stores to create their tables. `dragon-rider-core/src/main/java/org/dragonrider/DragonRider.java:432–442,527–529,774–783`\n\nMake sure `spring.dragon-rider.datasource.url` selects the intended MySQL database and that the configured user can create tables there. If `createSchema()` itself throws `BadSqlGrammarException`, check the failing SQL and the nested MySQL error. DragonRider’s generated DDL is database-dependent. If MySQL rejects it, use a MySQL migration based on the bundled schema. `dragon-rider-core/src/main/java/org/dragonrider/store/JdbcQueryBuilder.java:157–173`, `dragon-rider-core/src/main/resources/schema-ddl.sql:1–54`",
+      "usage": {
+        "input_tokens": 829819,
+        "cached_input_tokens": 760448,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 4856,
+        "reasoning_output_tokens": 415
+      },
+      "total_tokens": 834675,
+      "turn_elapsed_seconds": 26.729,
+      "cli_start_to_completion_seconds": 27.747,
+      "shell_commands": [
+        {
+          "command": "/bin/bash -lc \"rg -n 'autoCreate\\\\(|createSchema\\\\(|CREATE TABLE|AUTO_INCREMENT|IDENTITY' dragon-rider-core/src/main/java/org/dragonrider/{DragonRider.java,store/JdbcQueryBuilder.java} dragon-rider-store-willow-ledger/src --glob '\"'!AGENTS.md'\"' | head -150\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg --files | rg -i 'mysql|schema.*sql|\\\\.sql\"'$'\"' | head -90\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -ni 'mysql|mariadb|BadSqlGrammarException|init.*schema' --glob '\"'!AGENTS.md'\"' --glob '\"'!*.min.*'\"' | cut -c 1-210 | head -120; cat dragon-rider-store-willow-ledger/{,src/,src/main/,src/main/java/,src/main/java/org/,src/main/java/org/dragonrider/,src/main/java/org/dragonrider/willowledger/,src/main/java/org/dragonrider/willowledger/store/,src/test/,src/test/resources/}AGENTS.md\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"nl -ba dragon-rider-core/src/main/java/org/dragonrider/DragonRider.java | sed -n '175,218p;495,548p;760,795p'; nl -ba dragon-rider-core/src/main/java/org/dragonrider/store/JdbcQueryBuilder.java | sed -n '158,260p'; nl -ba dragon-rider-core/src/main/resources/schema-ddl.sql | sed -n '1,150p'\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"nl -ba dragon-rider-store-willow-ledger/src/main/java/org/dragonrider/willowledger/store/AuditLedger.java | sed -n '60,122p'; nl -ba dragon-rider-store-willow-ledger/src/main/java/org/dragonrider/willowledger/store/CustodyLedger.java | sed -n '199,235p'; nl -ba dragon-rider-core/src/main/java/org/dragonrider/utils/JdbcUtils.java | sed -n '51,95p'; rg -n '1\\\\.8\\\\.3|<version>' pom.xml | head -15; rg -n '\\\\bautocreate\\\\b' dragon-rider-core/src/main/java/org/dragonrider/DragonRider.java\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n '\"'^    public void createSchema|initMethod.*createSchema|'\"\\\\.createSchema\\\\(' --glob '*.java' --glob '*.xml' | rg -v 'src/test' | head -90\"",
+          "exit_code": 0
+        },
+        {
+          "command": "/bin/bash -lc \"rg -n 'void createSchema' dragon-rider-core/src/main/java/org/dragonrider/audit/proxy; nl -ba dragon-rider-core/src/main/java/org/dragonrider/DragonRider.java | sed -n '425,449p;718,756p'; nl -ba dragon-rider-store-willow-ledger/src/main/java/org/dragonrider/willowledger/store/TreasuryLedger.java | sed -n '400,416p'; cat dragon-rider-core/src/main/resources/AGENTS.md dragon-rider-core/src/main/java/org/dragonrider/audit/AGENTS.md dragon-rider-core/src/main/java/org/dragonrider/audit/proxy/AGENTS.md\"",
+          "exit_code": 0
+        }
+      ]
+    }
+  ],
+  "session_id": "01a24cc0-2f83-7b92-87e4-743ae6d7eb2c"
+}

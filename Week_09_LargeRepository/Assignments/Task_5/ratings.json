@@ -1,0 +1,52 @@
+{
+  "scale": {"min": 0, "max": 10},
+  "rubric": {
+    "correct_diagnosis_and_remedy": 5,
+    "practical_detail": 3,
+    "source_evidence_and_caveats": 2
+  },
+  "reviewer": "Codex, using the supplied screenshots and the DragonRider source",
+  "human_review_status": "pending",
+  "setups": [
+    {
+      "task": 1,
+      "answer_file": "../Task_1/answers.json",
+      "results": [
+        {"question_id": 1, "codex_score": 9, "human_score": null, "reason": "Explains reflection and uses the existing Spring bean. The setter path skips the servlet's normal application-scope registration."},
+        {"question_id": 2, "codex_score": 10, "human_score": null, "reason": "Shows a complete shared-record solution using a built-in allowlist, including persistence, the per-app context, and the master flag."},
+        {"question_id": 3, "codex_score": 8, "human_score": null, "reason": "Identifies both console variants, the embedded resource name mismatch, and how to verify the override. The proposed fix depends on the application's resources winning classpath lookup."},
+        {"question_id": 4, "codex_score": 9, "human_score": null, "reason": "Provides the correct initialization call and covers database selection, permissions, and MySQL DDL. It could show how the first table query fails before feature auto-creation runs."}
+      ]
+    },
+    {
+      "task": 2,
+      "answer_file": "../Task_2/answers.json",
+      "results": [
+        {"question_id": 1, "codex_score": 10, "human_score": null, "reason": "Keeps the existing servlet and provider registration, gives a complete Spring lookup with a null check, and identifies the root context startup requirement."},
+        {"question_id": 2, "codex_score": 9, "human_score": null, "reason": "Gives two valid isolation designs and handles shared environments. Separate keys or tables add provisioning work, and the answer omits a shared-record allowlist."},
+        {"question_id": 3, "codex_score": 10, "human_score": null, "reason": "Supports both console variants, spots the embedded filename mismatch, and gives a source rebuild that avoids relying on application-resource precedence."},
+        {"question_id": 4, "codex_score": 10, "human_score": null, "reason": "Provides a replacement Kotlin snippet and distinguishes a missing-table SELECT from a failed CREATE TABLE, with the corresponding MySQL checks."}
+      ]
+    },
+    {
+      "task": 3,
+      "answer_file": "../Task_3/answers.json",
+      "results": [
+        {"question_id": 1, "codex_score": 9, "human_score": null, "reason": "Gives a source-backed servlet subclass with imports and clear startup requirements. Its setter path bypasses the normal application-scope registration."},
+        {"question_id": 2, "codex_score": 9, "human_score": null, "reason": "Provides a tested configuration pattern for separate prefixes and explains how to provision both sets of tables. It requires separate feature records."},
+        {"question_id": 3, "codex_score": 8, "human_score": null, "reason": "Separates the two console variants and gives CSS checks plus precise paths. The proposed override depends on classpath precedence."},
+        {"question_id": 4, "codex_score": 9, "human_score": null, "reason": "Correctly places createSchema and describes DB permissions and a migration fallback. It gives less detail about the original failing lookup and MySQL-specific DDL."}
+      ]
+    },
+    {
+      "task": 4,
+      "answer_file": "../Task_4/answers.json",
+      "results": [
+        {"question_id": 1, "codex_score": 9, "human_score": null, "reason": "Fixes the reflected provider while preserving the original servlet mapping. It states the root-context prerequisite. A missing root context would cause a null-pointer exception in the example."},
+        {"question_id": 2, "codex_score": 10, "human_score": null, "reason": "Explains both independent table-backed switches and the shared-record allowlist, including how the master flag affects both apps."},
+        {"question_id": 3, "codex_score": 7, "human_score": null, "reason": "The embedded-console instructions and CSS are concrete and source-backed. The question leaves the console variant open, and the answer leaves out Thymeleaf and a JAR rebuild fallback."},
+        {"question_id": 4, "codex_score": 9, "human_score": null, "reason": "Identifies all three stores, the feature-row distinction, and a migration fallback. It leaves out the more useful distinction between a failed SELECT and failed schema DDL."}
+      ]
+    }
+  ]
+}
