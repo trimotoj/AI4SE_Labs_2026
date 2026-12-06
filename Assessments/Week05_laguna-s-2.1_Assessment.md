@@ -1,0 +1,43 @@
+# Assessment by laguna-s-2.1
+
+## Week 05 Designing — Task 1
+- Awarded: 1.5b out of 1.5b
+- The student ran a full architecture-design conversation over RecipeCove that comfortably satisfies Task 1. Three genuinely distinct architectures are explored end-to-end — a modular monolith (in-process calls, shared DB, module-owned tables), microservices (network APIs, per-service data ownership), and a serverless/functions variant (event-driven execution, managed storage) — each with component responsibilities, communication paths, state, deployment, and a concrete failure/concurrency scenario. The discussion is prefaced with a structured requirements analysis (user stories plus identified unknowns: recipe source, chatbot mechanism, notification delivery, scale/team/budget), was preceded by an explicit instruction to the assistant to take notes, and concludes with a truth-check table mapping every Task 1 clause to evidence. Low-level implementation pain points are treated concretely (the async semaphore + DB-connection-pool + LLM-quota example, foreign-key vs eventual-consistency choices for favorites, cold-start limits).
+
+Praise: the upfront requirements analysis refuses to pretend unknowns are small-scale facts, and the explicit "serverless is not disjoint from microservices; here is how the concrete proposals differ" discussion shows unusually mature architectural reasoning.
+
+Weakness hints: the without_skill record annotates some "supplemental assistant notes" that were never separately confirmed by the student, which can blur what is a decided requirement versus an elaboration; and the serverless variant was technically different between the two runs (shared-DB functions vs. event+read-model), so that architecture is not a stable comparator across the experiments.
+
+Improvement suggestions: add a short traceability matrix mapping each unresolved requirement (recipe source, notification delivery) to the design assumption that covers it, so later weeks can pick it up directly; keep a one-paragraph glossary of the student's chosen terms (e.g., "catalog", "conversation adapter") tied to user stories for faster auditing.
+
+## Week 05 Designing — Task 2
+- Awarded: 1.5b out of 1.5b
+- Task 2 is satisfied by the without_skill run, which produced a complete, iterated ADR with a conversation record. The assistant drafted ADR 0.1, the student inspected it and returned real, substantive feedback (add a diagram; bind decision criteria to the alternatives matrix; add a decision-state overview; remove repetition), the draft became 0.2 with a Mermaid diagram and a criteria matrix, a second review round requested future-verification scenarios, link/diagram consistency checks, and concision, yielding 0.3, after which the student gave explicit approval and the document was released as 1.0 Accepted. All prior versions (0.1, 0.2, 0.3) are preserved with SHA-256 integrity checks, and the entire inspection/iteration history is recorded in task2_discussion.md. The final ADR cleanly separates confirmed requirements, working assumptions/promised decisions, proposed details, and open choices; includes a comparison table of the three alternatives; and explicitly withholds the database product, framework, cloud, and LLM provider.
+
+Praise: the versioning discipline is unusually rigorous for a student submission — every revision's changes and rationale are documented, and accepted vs. proposed elements are consistently marked so the decision record never over-commits to unchosen technologies.
+
+Weakness hints: the without_skill run made two content revisions (0.1→0.2→0.3), at the lower end of "a few times," and the with_skill re-run did only a single content revision (0.1→0.2), so the skill did not demonstrably multiply iteration count; and the Mermaid diagram was only hand-checked — never rendered or parser-validated (mmdc/node unavailable) — honestly disclosed but still an unverified visual.
+
+Improvement suggestions: add a traceability link from each ADR section back to the specific user stories and Task 1 decision points, and wire a lightweight link-resolution + Mermaid syntax check into the verification step (e.g., a script stub) so the "visual representation" is validated rather than manually inspected.
+
+## Week 05 Designing — Task 3
+- Awarded: 2b out of 2b
+- Task 3 is fully met: the student harvested the Task 1/2 workflow into a new skill (`.agents/skills/architecture-adr-workflow/SKILL.md`), re-ran Task 1 and Task 2 in a new independent session using that skill (the `with_skill/` directory), and produced a substantive comparison report. The skill faithfully captures the exercised workflow — requirements separation (confirmed/assumed/proposed/open), exploration of ≥3 alternatives with concrete scenarios, qualitative decision support tied to project criteria, compact ADR drafting/iteration with diagram+table, authentic-record conventions, verification discipline (distinguishing manual/parser/rendered checks), and an "independent reruns" section that encodes exactly the experimental discipline needed. The with_skill re-run explicitly avoids consulting prior solutions/ADRs, then the comparison report evaluates both runs with a shared counting methodology, side-by-side ADR-quality tables, and — notably — refuses to over-claim: it states the time-speedup question is "not verifiable from the records," and foregrounds learning effects, the ChatGPT mentor, and different prompts/variants as confounds.
+
+Praise: the skill is a faithful distillation rather than a generic template, and the comparison report's methodological honesty (no fabricated speed numbers, explicit confounds, transparent counting definitions) is stronger than most student submissions.
+
+Weakness hints: the skill was not exercised as a controlled experiment — the re-run reused the same learner (already domain-familiar), a different prompt style, and a different technical variant for serverless, so only an association, not a causal effect, is established; the report's exchange counts (13 vs 9) are reconstructions from summary records with different granularities, so they are indicative, not definitive; and the skill's verification step is generic (check consistency/links) rather than specifying concrete automated checks for this project.
+
+Improvement suggestions: add a verification checklist or small script stub inside the skill (e.g., Markdown link resolution + Mermaid syntax probe) so the verification step is reproducible rather than manual; extend the skill with a structured "decision log" template so future architecture runs emit a queryable requirements→decision mapping that supports cross-project learning.
+
+| Task | IS_MET | POINTS | COMMENTARY |
+|---|---|---|---|
+| Task 1 — Architecture discussion with ≥3 different architectures, trade-offs, and low-level implementation pain points | Met | 1.5b | |
+| Task 2 — ADR created, iterated, and inspected, with conversation record | Met | 1.5b | |
+| Task 3 — Skill created and used to reproduce tasks, with a comparison report | Met | 2b | |
+
+### Evidence for each met requirement
+
+- **Task 1** — `without_skill/task1_discussion.md:9,90,197,260-283,140-175,382-407` — Notes requested at the start (line 9); three distinct architectures explored — modular monolith (line 90), microservices (line 197), serverless (line 260) — each with component/communication/data/failure analysis and low-level detail including the async/DB-pool code sample (lines 140-175); the student's modular-monolith decision is then validated against the Task 1 specification (lines 382-407).
+- **Task 2** — `without_skill/task2_discussion.md:48-57,78-87,136-158` and `without_skill/ADR.md:1-180` — ADR 0.1 was drafted from the Task 1 discussion and the student supplied real feedback (diagram + criteria binding + state table + de-repeat at lines 48-57; future-verification + link/diagram/consistency checks at lines 78-87), driving revisions to 0.2 and 0.3 with prior versions preserved, then explicit approval and release as 1.0 Accepted; the conversation record exists and the checklist confirms all Task 2 clauses are met.
+- **Task 3** — `.agents/skills/architecture-adr-workflow/SKILL.md:1-79`; `with_skill/task1_discussion.md:1,13,153`; `comparison_report.md:1-116` — The skill encodes the workflow (§1 requirements separation, §2 ≥3 alternatives, §3 decision support, §4 ADR drafting/iteration, authentic records, independent-rerun discipline) and was actually loaded and used for an independent re-run of Task 1 & 2 (without consulting prior solutions), whose recordings were then compared to the baseline in a substantive report that explicitly avoids fabricated time-speedup claims (§6).
