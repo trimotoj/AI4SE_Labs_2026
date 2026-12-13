@@ -44,3 +44,31 @@
 ## Task 3
 - Awarded: 2b
 - Commentary: great that the skill features section for verification; nice that you observed some improvement in quality and speed (even if you doubt the methodics) of completing the task with a skill; the skill should save you a few interactions with the LLM as well reduce the burden of writing detailed prompts - if that is achieved, the skill has done its job and you saved some time/effort; the shortcomings of skill-enabled output can be ammended by refining the skill; the habit of storing completed (complex) tasks/sessions as skills and reusing them can help you create your own personal toolbox you can rely on
+
+# Week 06 Implementation
+- Awarded: 5.25b out of 5b
+- Commentary: Breakdown below
+
+## Task 1
+- Awarded: 0.5b
+- Commentary: CLI commands are the most reasonable option here, so nice; nice touch about the .git cleanup
+
+## Task 2
+- Awarded: 0.75b
+- Commentary: you AST-aware chunking approach is very good (and that you considered various edge cases) along with fallback to line-based chunking; the line-based chunking should enable partial chunk overlap to avoid context-based information loss for border lines of the chunk; also no need to exclude non-code files - hollistic approach to reading the repository might yield extra information that is not (easily) found in the code; cool that you went an extra mile with explicit verification of your approach
+
+## Task 3
+- Awarded: 1.5b
+- Commentary: great that you used an embedder model; for storage, a vector database would have been much more interesting then plain JSON, to try something new
+
+## Task 4
+- Awarded: 0.5b
+- Commentary: cosine for vector similarity is the default, but usually also the best, so nice; nice addition with the optional filters
+
+## Task 5
+- Awarded: 1b
+- Commentary: nice that the initial setup worked for most cases; great that you implemented the additional repair; also great that you recognize the specification vs. inconsistency
+
+## Bonus 1
+- Awarded: 1b
+- Commentary: great that you recognize deterministic dependency resolving as the most reliable option while finding space for semantic similarity; same way that make the major steps of original pipeline more sophisticated; inclusion of repair loop is a nice touch
