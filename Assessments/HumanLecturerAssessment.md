@@ -72,3 +72,37 @@
 ## Bonus 1
 - Awarded: 1b
 - Commentary: great that you recognize deterministic dependency resolving as the most reliable option while finding space for semantic similarity; same way that make the major steps of original pipeline more sophisticated; inclusion of repair loop is a nice touch
+
+# Week 08 Dissecting
+- Awarded: 6b out of 5b
+- Commentary: task 2 - you are correct about state of the features - but if you wrote into chat window, would the 'prompt' execute or not? The way I read it, it should work - you just have to type the command name manually; task 10 - I am kind of curious about motivations of using web chat apps when harnesses such as in IDE are available (it is very valid, I am just curious about actual motivations) - is it for token saving, because for quick drafting it is easier to use, or perhaps because different models are available in different environments, I recommend digging a little into subagents stuff to at least identify one use case relevant for you, so that you are ready to use this when needed someday - myself, for those AI-generated assessements of your submissions, I have a mimo and a laguna agent defined, and orchestrator spawns one M and one L subagent for each student's repository (effectively 49x2 subagents) with restriction to 2 simultaneous agents at once - this way, each student is graded in their own context, and I easily run this as a single process
+
+## Task 1 - System prompt
+- Awarded: 0.5b
+
+## Task 2 - Slash command
+- Awarded: 0.5b
+
+## Task 3 - AGENTS.md
+- Awarded: 0.5b
+
+## Task 4 - Profile / mode
+- Awarded: 0.5b
+
+## Task 5 - Skill
+- Awarded: 0.5b
+
+## Task 6 - Subagents
+- Awarded: 0.5b
+
+## Task 7 - MCP tools
+- Awarded: 0.5b
+
+## Task 8 - Rules
+- Awarded: 0.5b
+
+## Task 9 - Stored configuration
+- Awarded: 1b
+
+## Task 10 - Bonus: typical LLM workflow
+- Awarded: 1b
