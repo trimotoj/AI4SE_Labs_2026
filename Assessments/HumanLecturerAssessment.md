@@ -106,3 +106,22 @@
 
 ## Task 10 - Bonus: typical LLM workflow
 - Awarded: 1b
+
+# Week 09 Large Repository
+- Awarded: 4.75b out of 5b
+- Commentary: cool to run the experiments via a python script - that reduces interference from session/local/... cache of the harness among others; cool that you track a lot of details, including tool calls across tasks (hope I read the JSON right); well, I presumed the raster images with funny font would not really mitigate OCR these days, and you proved it (I take it that Codex read the actual screenshots I had supplied); the incentive was to make you assess the comparison manually the way you check your harness' outputs, so that the comparison is genuinly based on your opinion; the scores for 'basic' approach are already so good that other approaches do not have much room for improvement - I am surprised that the rude worked the way it did in your case (although very expensive token-wise) - when the results are already very good, rude mostly worsens them; the rude mostly helps when your agent jams and refuses to respect some rules or constraints (recently, mine refused to stop trying to access external directories despite repeated instructions not to until I wrote 'F*ck!!!'); the experiment's size/relevance is limited, the assignment was trying to be mindful of your tokens, hopefully you will keep these approaches in mind in future
+
+## Task 1 - Basic
+- Awarded: 1b
+
+## Task 2 - Rude
+- Awarded: 1b
+
+## Task 3 - Hierarchic Agents.md
+- Awarded: 1b
+
+## Task 4 - Hierarchic Agents.md + Grep
+- Awarded: 1b
+
+## Task 5 - Comparison
+- Awarded: 0.75b
